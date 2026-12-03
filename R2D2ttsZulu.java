@@ -1,0 +1,144 @@
+public class R2D2ttsZulu {
+    private static final double FMIN = 150.0;
+    private static final double FMAX = 3000.0;
+    private static final String ALPHABET = "AÀBCÇDEÉÈFGHIJKLMNOPQRSTUVWXYZaàâbcçdeéèêëfgh'" +
+            "iîïjklmnoôöpqrstuùvwxyz0123456789.;?";
+    private static final double FREQUENCY_STEP = (FMAX - FMIN) / ALPHABET.length();
+    private static final String VOYELLES = "AÀEÉÈIOUYaàâeéèêëiîïoôöuùy";
+    private static final String PONCTUATION = ",;:.?!";
+ 
+    private static final int DUREE_VOYELLE_MS = 100;
+    private static final int DUREE_CONSONNE_CHIFFRE_MS = 50;
+    private static final int PAUSE_ENTRE_LETTRES_MS = 5;
+    private static final int DUREE_ESPACE_MS = 50;
+    private static final int DUREE_PONCTUATION_MS = 150;
+    private static final int DUREE_SILENCE_FINAL_MS = 200;
+ 
+    public static void main(String[] args) {
+        String texte = (args.length > 0) ? String.join(" ", args) : "Bonjour, je suis R2D2.";
+        double[] son = sonDuTexte(texte);
+        StdAudio.play(son);
+        StdAudio.save("r2d2.wav", son);
+    }
+ 
+    /**
+     * Convertit une durée en ms en nombre d'échantillons
+     * @param dureeMs durée en millisecondes
+     * @return nombre d'échantillons correspondant
+     */
+    private static int nbEchantillons(double dureeMs) {
+        return (int) (dureeMs * StdAudio.SAMPLE_RATE / 1000);
+    }
+ 
+    /**
+     * Traduit la chaine fournie en entrée en
+     * un tableau d'échantillons représentant le signal audio
+     * @param texte le texte à lire
+     * @return le tableau des échantillons du signal audio
+     */
+    private static double[] sonDuTexte(String texte) {
+        // Taille exacte calculée avec les mêmes arrondis que ceux de l'écriture
+        int total = nbEchantillons(DUREE_SILENCE_FINAL_MS);
+        for (int i = 0; i < texte.length(); i++) {
+            total += nbEchantillons(dureeSymboleMs(texte.charAt(i)));
+            if (i < texte.length() - 1) {
+                total += nbEchantillons(PAUSE_ENTRE_LETTRES_MS);
+            }
+        }
+        double[] audioGlobal = new double[total];
+ 
+        int indexGlobal = 0;
+        for (int i = 0; i < texte.length(); i++) {
+            double[] audioSymbole = sonDuSymbole(texte.charAt(i));
+            for (int j = 0; j < audioSymbole.length; j++) {
+                audioGlobal[indexGlobal++] = audioSymbole[j];
+            }
+            if (i < texte.length() - 1) {
+                indexGlobal += nbEchantillons(PAUSE_ENTRE_LETTRES_MS); // silence (tableau déjà à 0)
+            }
+        }
+        return audioGlobal;
+    }
+ 
+    /**
+     * Génère le signal audio associé à un symbole 'prononçable'
+     * @param symbole
+     * @return le tableau des échantillons du signal audio
+     */
+    private static double[] sonDuSymbole(char symbole) {
+        double frequence = frequence(symbole);
+        int dureeSymbole = dureeSymboleMs(symbole);
+        if (frequence == 0.0) {
+            return new double[nbEchantillons(dureeSymbole)];
+        }
+        return sinus(frequence, dureeSymbole);
+    }
+ 
+    /**
+     * Calcule la durée audio du symbole en paramètre
+     * @param symbole
+     * @return durée en ms
+     */
+    private static int dureeSymboleMs(char symbole) {
+        if (VOYELLES.indexOf(symbole) != -1) {
+            return DUREE_VOYELLE_MS;
+        } else if (symbole == ' ') {
+            return DUREE_ESPACE_MS;
+        } else if (PONCTUATION.indexOf(symbole) != -1) {
+            return DUREE_PONCTUATION_MS;
+        } else {
+            return DUREE_CONSONNE_CHIFFRE_MS;
+        }
+    }
+ 
+    /**
+     * Calcule la durée audio du texte en paramètre
+     * @param texte
+     * @return durée en ms
+     */
+    private static int dureeDuTexteMs(String texte) {
+        int totalDuree = 0;
+        for (int i = 0; i < texte.length(); i++) {
+            totalDuree += dureeSymboleMs(texte.charAt(i));
+            if (i < texte.length() - 1) {
+                totalDuree += PAUSE_ENTRE_LETTRES_MS;
+            }
+        }
+        return totalDuree + DUREE_SILENCE_FINAL_MS;
+    }
+ 
+    /**
+     * Calcule la fréquence de la sinusoïde associée au symbole
+     * en paramètre.
+     * @param symbole
+     * @return fréquence associée au symbole, 0 si pas prononçable.
+     */
+    private static double frequence(char symbole) {
+        int index = ALPHABET.indexOf(symbole);
+        if (index == -1) {
+            return 0.0;
+        }
+        return FMIN + index * FREQUENCY_STEP;
+    }
+ 
+    /**
+     * Génère un signal sinusoïdal pur
+     * @param frequence
+     * @param dureeMs
+     * @return tableau des échantillons
+     */
+    public static double[] sinus(double frequence, double dureeMs) {
+        double amplitude = 1.0;
+        double[] signal = new double[nbEchantillons(dureeMs)];
+        for (int i = 0; i < signal.length; i++) {
+            signal[i] = amplitude * Math.sin(2 * Math.PI * frequence * i / StdAudio.SAMPLE_RATE);
+        }
+        return signal;
+    }
+ 
+    /*************************************
+     * Méthodes pour l'animation de R2D2 *
+     *************************************/
+ 
+    // Vous définirez ici les méthodes nécessaires pour l'animation de R2D2
+}
