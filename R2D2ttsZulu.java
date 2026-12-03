@@ -14,13 +14,14 @@ public class R2D2ttsZulu {
     private static final int DUREE_PONCTUATION_MS = 150;
     private static final int DUREE_SILENCE_FINAL_MS = 200;
  
-    public static void main(String[] args) {
-        String texte = (args.length > 0) ? String.join(" ", args) : "Bonjour, je suis R2D2.";
-        double[] son = sonDuTexte(texte);
-        StdAudio.play(son);
-        StdAudio.save("r2d2.wav", son);
+   public static void main(String[] args) {
+        double[] bruit = new double[StdAudio.SAMPLE_RATE]; // durée 1s
+        for (int i = 0; i < bruit.length; i++) {
+            bruit[i] = -1 + 2 * Math.random();
+        }
+        StdAudio.play(bruit);
+        StdAudio.save("bruit.wav", bruit);
     }
- 
     /**
      * Convertit une durée en ms en nombre d'échantillons
      * @param dureeMs durée en millisecondes
