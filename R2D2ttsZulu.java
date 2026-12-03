@@ -1,3 +1,5 @@
+import java.util.Scanner;
+
 public class R2D2ttsZulu {
     private static final double FMIN = 150.0;
     private static final double FMAX = 3000.0;
@@ -6,22 +8,23 @@ public class R2D2ttsZulu {
     private static final double FREQUENCY_STEP = (FMAX - FMIN) / ALPHABET.length();
     private static final String VOYELLES = "AÀEÉÈIOUYaàâeéèêëiîïoôöuùy";
     private static final String PONCTUATION = ",;:.?!";
- 
+
     private static final int DUREE_VOYELLE_MS = 100;
     private static final int DUREE_CONSONNE_CHIFFRE_MS = 50;
     private static final int PAUSE_ENTRE_LETTRES_MS = 5;
     private static final int DUREE_ESPACE_MS = 50;
     private static final int DUREE_PONCTUATION_MS = 150;
     private static final int DUREE_SILENCE_FINAL_MS = 200;
- 
-   public static void main(String[] args) {
-        double[] bruit = new double[StdAudio.SAMPLE_RATE]; // durée 1s
-        for (int i = 0; i < bruit.length; i++) {
-            bruit[i] = -1 + 2 * Math.random();
-        }
-        StdAudio.play(bruit);
-        StdAudio.save("bruit.wav", bruit);
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("Entrez le texte à convertir en audio : ");
+        String texte = scanner.nextLine();
+        double[] audio = sonDuTexte(texte);
+        StdAudio.play(audio);
+        StdAudio.save("r2d2.wav", audio);
     }
+
     /**
      * Convertit une durée en ms en nombre d'échantillons
      * @param dureeMs durée en millisecondes
@@ -30,7 +33,7 @@ public class R2D2ttsZulu {
     private static int nbEchantillons(double dureeMs) {
         return (int) (dureeMs * StdAudio.SAMPLE_RATE / 1000);
     }
- 
+
     /**
      * Traduit la chaine fournie en entrée en
      * un tableau d'échantillons représentant le signal audio
@@ -38,7 +41,6 @@ public class R2D2ttsZulu {
      * @return le tableau des échantillons du signal audio
      */
     private static double[] sonDuTexte(String texte) {
-        // Taille exacte calculée avec les mêmes arrondis que ceux de l'écriture
         int total = nbEchantillons(DUREE_SILENCE_FINAL_MS);
         for (int i = 0; i < texte.length(); i++) {
             total += nbEchantillons(dureeSymboleMs(texte.charAt(i)));
@@ -47,7 +49,7 @@ public class R2D2ttsZulu {
             }
         }
         double[] audioGlobal = new double[total];
- 
+
         int indexGlobal = 0;
         for (int i = 0; i < texte.length(); i++) {
             double[] audioSymbole = sonDuSymbole(texte.charAt(i));
@@ -60,7 +62,7 @@ public class R2D2ttsZulu {
         }
         return audioGlobal;
     }
- 
+
     /**
      * Génère le signal audio associé à un symbole 'prononçable'
      * @param symbole
@@ -74,7 +76,7 @@ public class R2D2ttsZulu {
         }
         return sinus(frequence, dureeSymbole);
     }
- 
+
     /**
      * Calcule la durée audio du symbole en paramètre
      * @param symbole
@@ -91,7 +93,7 @@ public class R2D2ttsZulu {
             return DUREE_CONSONNE_CHIFFRE_MS;
         }
     }
- 
+
     /**
      * Calcule la durée audio du texte en paramètre
      * @param texte
@@ -107,7 +109,7 @@ public class R2D2ttsZulu {
         }
         return totalDuree + DUREE_SILENCE_FINAL_MS;
     }
- 
+
     /**
      * Calcule la fréquence de la sinusoïde associée au symbole
      * en paramètre.
@@ -121,9 +123,9 @@ public class R2D2ttsZulu {
         }
         return FMIN + index * FREQUENCY_STEP;
     }
- 
+
     /**
-     * Génère un signal sinusoïdal pur
+     * Génère un signal sinusoïdal pur (avec fenêtre de Hann pour éviter les clics)
      * @param frequence
      * @param dureeMs
      * @return tableau des échantillons
@@ -132,15 +134,15 @@ public class R2D2ttsZulu {
         double amplitude = 1.0;
         double[] signal = new double[nbEchantillons(dureeMs)];
         for (int i = 0; i < signal.length; i++) {
-            double Hann=(1-Math.cos(2*Math.PI*i/signal.length));
-            signal[i] = amplitude * Math.sin(2 * Math.PI * frequence * i / StdAudio.SAMPLE_RATE) * Hann;
+            double hann = 0.5 * (1 - Math.cos(2 * Math.PI * i / (signal.length - 1)));
+            signal[i] = amplitude * Math.sin(2 * Math.PI * frequence * i / StdAudio.SAMPLE_RATE) * hann;
         }
         return signal;
     }
- 
+
     /*************************************
      * Méthodes pour l'animation de R2D2 *
      *************************************/
- 
+
     // Vous définirez ici les méthodes nécessaires pour l'animation de R2D2
 }
