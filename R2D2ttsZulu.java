@@ -131,7 +131,8 @@ public class R2D2ttsZulu {
         double amplitude = 1.0;
         double[] signal = new double[nbEchantillons(dureeMs)];
         for (int i = 0; i < signal.length; i++) {
-            signal[i] = amplitude * Math.sin(2 * Math.PI * frequence * i / StdAudio.SAMPLE_RATE);
+            double Hann=(1-Math.cos(2*Math.PI*i/signal.length));
+            signal[i] = amplitude * Math.sin(2 * Math.PI * frequence * i / StdAudio.SAMPLE_RATE) * Hann;
         }
         return signal;
     }
