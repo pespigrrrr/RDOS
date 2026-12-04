@@ -21,15 +21,12 @@ public class R2D2ttsZulu {
         System.out.print("Entrez le texte à convertir en audio : ");
         String texte = scanner.nextLine();
         double[] audio = sonDuTexte(texte);
-        StdAudio.play(audio);
         StdAudio.save("r2d2.wav", audio);
+        StdAudio.playInBackground("r2d2.wav");
+        texteAnime(texte);
     }
 
-    /**
-     * Convertit une durée en ms en nombre d'échantillons
-     * @param dureeMs durée en millisecondes
-     * @return nombre d'échantillons correspondant
-     */
+    
     private static int nbEchantillons(double dureeMs) {
         return (int) (dureeMs * StdAudio.SAMPLE_RATE / 1000);
     }
@@ -54,7 +51,8 @@ public class R2D2ttsZulu {
         for (int i = 0; i < texte.length(); i++) {
             double[] audioSymbole = sonDuSymbole(texte.charAt(i));
             for (int j = 0; j < audioSymbole.length; j++) {
-                audioGlobal[indexGlobal++] = audioSymbole[j];
+                audioGlobal[indexGlobal] = audioSymbole[j];
+                indexGlobal++;
             }
             if (i < texte.length() - 1) {
                 indexGlobal += nbEchantillons(PAUSE_ENTRE_LETTRES_MS); // silence (tableau déjà à 0)
@@ -144,5 +142,28 @@ public class R2D2ttsZulu {
      * Méthodes pour l'animation de R2D2 *
      *************************************/
 
-    // Vous définirez ici les méthodes nécessaires pour l'animation de R2D2
+    public static void texteAnime(String texte) {
+        int maxCaracteres = 60;
+        double x = 0.0;          // bord gauche du texte
+        double y = 0.0;   // hauteur du texte
+        double largeurCaractere = 0.02; // largeur d'un caractère
+        double largeurZone = maxCaracteres * largeurCaractere;   // largeur de la zone de texte à effacer
+        double hauteurDemi = 0.05;  // demi-hauteur de la zone de texte
+
+        for (int i = 0; i < texte.length(); i++) {
+            char lettre = texte.charAt(i);
+            int dureeMS = dureeSymboleMs(lettre) + PAUSE_ENTRE_LETTRES_MS;
+
+            int debut = Math.max(0, i + 1 - maxCaracteres);
+            String texteAffiche = texte.substring(debut, i + 1);    
+            String texteDessine = texteAffiche.replace(" ", "  "); 
+
+            StdDraw.setPenColor(StdDraw.WHITE);
+            StdDraw.filledRectangle(x + largeurZone / 2, y, largeurZone / 2, hauteurDemi);
+
+            StdDraw.setPenColor(StdDraw.BLACK);
+            StdDraw.textLeft(x, y, texteDessine);
+            StdDraw.show(dureeMS);
+        }
+    }
 }
