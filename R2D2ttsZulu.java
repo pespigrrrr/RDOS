@@ -142,28 +142,64 @@ public class R2D2ttsZulu {
      * Méthodes pour l'animation de R2D2 *
      *************************************/
 
+
+
+    private static void ferme() {
+        StdDraw.picture(0.5, 0.5, "rdosferme.png", 0.8, 0.8);
+    }
+
+    private static void ouvre() {
+        StdDraw.picture(0.5, 0.5, "rdosouvert.png", 0.8, 0.8);
+    }
+
     public static void texteAnime(String texte) {
+        
         int maxCaracteres = 60;
-        double x = 0.0;          // bord gauche du texte
-        double y = 0.0;   // hauteur du texte
-        double largeurCaractere = 0.02; // largeur d'un caractère
-        double largeurZone = maxCaracteres * largeurCaractere;   // largeur de la zone de texte à effacer
-        double hauteurDemi = 0.05;  // demi-hauteur de la zone de texte
-
+        double x = 0.05;
+        double y = 0.05;
+        double largeurCaractere = 0.02;
+        double largeurZone = maxCaracteres * largeurCaractere;
+        double hauteurDemi = 0.05;
+    
+        long debutTemps = System.currentTimeMillis();
+        int tempsPrevu = 0;
+    
         for (int i = 0; i < texte.length(); i++) {
+        
             char lettre = texte.charAt(i);
+    
             int dureeMS = dureeSymboleMs(lettre) + PAUSE_ENTRE_LETTRES_MS;
-
+    
             int debut = Math.max(0, i + 1 - maxCaracteres);
-            String texteAffiche = texte.substring(debut, i + 1);    
-            String texteDessine = texteAffiche.replace(" ", "  "); 
-
+            String texteAffiche = texte.substring(debut, i + 1);
+            String texteDessine = texteAffiche.replace(" ", "  ");
+    
+            if (frequence(lettre) == 0.0) {
+                ferme();
+            } else {
+                ouvre();
+            }
+    
             StdDraw.setPenColor(StdDraw.WHITE);
-            StdDraw.filledRectangle(x + largeurZone / 2, y, largeurZone / 2, hauteurDemi);
-
+            StdDraw.filledRectangle(
+                x + largeurZone / 2, y,
+                largeurZone / 2, hauteurDemi
+            );
+    
             StdDraw.setPenColor(StdDraw.BLACK);
             StdDraw.textLeft(x, y, texteDessine);
-            StdDraw.show(dureeMS);
-        }
+    
+            tempsPrevu += dureeMS;
+    
+            // Attendre que le son atteigne le moment prévu
+            while (System.currentTimeMillis() - debutTemps < tempsPrevu) {
+                // Attente
+            }
+    
+            StdDraw.show();
+            }
+    
+        ferme();
+        StdDraw.show();
     }
 }
