@@ -20,6 +20,7 @@ public class R2D2ttsZulu {
         Scanner scanner = new Scanner(System.in);
         System.out.print("Entrez le texte à convertir en audio : ");
         String texte = scanner.nextLine();
+        ferme();
         double[] audio = sonDuTexte(texte);
         StdAudio.save("r2d2.wav", audio);
         StdAudio.playInBackground("r2d2.wav");
@@ -129,10 +130,10 @@ public class R2D2ttsZulu {
      * @return tableau des échantillons
      */
     public static double[] sinus(double frequence, double dureeMs) {
-        double amplitude = 1.0;
+        double amplitude = 0.8;
         double[] signal = new double[nbEchantillons(dureeMs)];
         for (int i = 0; i < signal.length; i++) {
-            double hann = 0.5 * (1 - Math.cos(2 * Math.PI * i / (signal.length - 1)));
+            double hann = 0.25 * (1 - Math.cos(2 * Math.PI * i / (signal.length - 1)));
             signal[i] = amplitude * Math.sin(2 * Math.PI * frequence * i / StdAudio.SAMPLE_RATE) * hann;
         }
         return signal;
@@ -155,7 +156,7 @@ public class R2D2ttsZulu {
     public static void texteAnime(String texte) {
         
         int maxCaracteres = 60;
-        double x = 0.05;
+        double x = 0.00;
         double y = 0.05;
         double largeurCaractere = 0.02;
         double largeurZone = maxCaracteres * largeurCaractere;
