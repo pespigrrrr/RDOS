@@ -3,8 +3,7 @@ import java.util.Scanner;
 public class R2D2ttsZulu {
     private static final double FMIN = 150.0;
     private static final double FMAX = 3000.0;
-    private static final String ALPHABET = "AÀBCÇDEÉÈFGHIJKLMNOPQRSTUVWXYZaàâbcçdeéèêëfgh'" +
-            "iîïjklmnoôöpqrstuùvwxyz0123456789.;?";
+    private static final String ALPHABET = "AÀBCÇDEÉÈFGHIJKLMNOPQRSTUVWXYZaàâbcçdeéèêëfgh'" + "iîïjklmnoôöpqrstuùvwxyz0123456789.;?";
     private static final double FREQUENCY_STEP = (FMAX - FMIN) / ALPHABET.length();
     private static final String VOYELLES = "AÀEÉÈIOUYaàâeéèêëiîïoôöuùy";
     private static final String PONCTUATION = ",;:.?!";
@@ -25,6 +24,7 @@ public class R2D2ttsZulu {
         StdAudio.save("r2d2.wav", audio);
         StdAudio.playInBackground("r2d2.wav");
         texteAnime(texte);
+        StdAudio.read("r2d2.wav");
     }
 
     
@@ -84,11 +84,17 @@ public class R2D2ttsZulu {
     private static int dureeSymboleMs(char symbole) {
         if (VOYELLES.indexOf(symbole) != -1) {
             return DUREE_VOYELLE_MS;
-        } else if (symbole == ' ') {
+        } 
+        
+        else if (symbole == ' ') {
             return DUREE_ESPACE_MS;
-        } else if (PONCTUATION.indexOf(symbole) != -1) {
+        } 
+        
+        else if (PONCTUATION.indexOf(symbole) != -1) {
             return DUREE_PONCTUATION_MS;
-        } else {
+        } 
+        
+        else {
             return DUREE_CONSONNE_CHIFFRE_MS;
         }
     }
@@ -158,8 +164,9 @@ public class R2D2ttsZulu {
         int maxCaracteres = 60;
         double x = 0.00;
         double y = 0.05;
+        double xmax = 0.25;
         double largeurCaractere = 0.02;
-        double largeurZone = maxCaracteres * largeurCaractere;
+        double largeurZone = maxCaracteres * largeurCaractere - xmax;
         double hauteurDemi = 0.05;
     
         long debutTemps = System.currentTimeMillis();
@@ -177,24 +184,21 @@ public class R2D2ttsZulu {
     
             if (frequence(lettre) == 0.0) {
                 ferme();
-            } else {
+            } 
+            
+            else {
                 ouvre();
             }
     
             StdDraw.setPenColor(StdDraw.WHITE);
-            StdDraw.filledRectangle(
-                x + largeurZone / 2, y,
-                largeurZone / 2, hauteurDemi
-            );
+            StdDraw.filledRectangle(x + largeurZone / 2, y, largeurZone / 2, hauteurDemi);
     
             StdDraw.setPenColor(StdDraw.BLACK);
             StdDraw.textLeft(x, y, texteDessine);
     
             tempsPrevu += dureeMS;
     
-            // Attendre que le son atteigne le moment prévu
             while (System.currentTimeMillis() - debutTemps < tempsPrevu) {
-                // Attente
             }
     
             StdDraw.show();
@@ -203,4 +207,97 @@ public class R2D2ttsZulu {
         ferme();
         StdDraw.show();
     }
+
+ /*************************************
+  *         Méthodes décodage         *
+  *************************************/
+
+private static final double SEUIL_SILENCE = 0.001;
+
+public static String texteDuSon(String fichier) {
+    return decodage(StdAudio.read(fichier));
+}
+
+private static String decodage(double[] echantillons) {
+    String texte = "";
+    int fin = echantillons.length - nbEchantillons(DUREE_SILENCE_FINAL_MS);
+    int pause = nbEchantillons(PAUSE_ENTRE_LETTRES_MS);
+    int position = 0;
+
+    while (position < fin) {
+        if (estSilence(echantillons, position, position + nbEchantillons(DUREE_CONSONNE_CHIFFRE_MS))) {
+            int suivant = position;
+            while (suivant < fin && Math.abs(echantillons[suivant]) < SEUIL_SILENCE) {
+                suivant++;
+            }
+            int longueur = suivant - position;
+            if (suivant == fin) {
+                longueur += pause;
+            }
+            texte += symbolesSilencieux(longueur);
+            position = suivant;
+        } else {
+            char symbole = meilleurSymbole(echantillons, position);
+            texte += symbole;
+            position += nbEchantillons(dureeSymboleMs(symbole)) + pause;
+        }
+    }
+    return texte;
+}
+
+private static boolean estSilence(double[] echantillons, int debut, int fin) {
+    for (int i = debut; i < fin && i < echantillons.length; i++) {
+        if (Math.abs(echantillons[i]) >= SEUIL_SILENCE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+private static char meilleurSymbole(double[] echantillons, int debut) {
+    char espace = ' ';
+    double intensiteMax = 0.0;
+    for (int i = 0; i < ALPHABET.length(); i++) {
+        char symbole = ALPHABET.charAt(i);
+        int fin = debut + nbEchantillons(dureeSymboleMs(symbole));
+        if (fin <= echantillons.length) {
+            double intensite = intensiteFrequence(echantillons, debut, fin, frequence(symbole));
+            if (intensite > intensiteMax) {
+                intensiteMax = intensite;
+                espace = symbole;
+            }
+        }
+    }
+    return espace;
+}
+
+private static double intensiteFrequence(double[] echantillons, int debut, int fin, double frequence) {
+    double sommeCos = 0.0;
+    double sommeSin = 0.0;
+    for (int i = debut; i < fin; i++) {
+        double t = (i - debut) / (double) StdAudio.SAMPLE_RATE;
+        double angle = 2.0 * Math.PI * frequence * t;
+        sommeCos += echantillons[i] * Math.cos(angle);
+        sommeSin += echantillons[i] * Math.sin(angle);
+    }
+    return Math.sqrt(sommeCos * sommeCos + sommeSin * sommeSin) / (fin - debut);
+}
+
+private static String symbolesSilencieux(int longueur) {
+    int pause = nbEchantillons(PAUSE_ENTRE_LETTRES_MS);
+    int blocEspace = nbEchantillons(DUREE_ESPACE_MS) + pause;
+    int blocPonctuation = nbEchantillons(DUREE_PONCTUATION_MS) + pause;
+
+    int nbPonctuations = 0, nbEspaces = 0, ecartMin = Integer.MAX_VALUE;
+    for (int p = 0; p <= longueur / blocPonctuation + 1; p++) {
+        int e = Math.max(0, Math.round((longueur - p * blocPonctuation) / (float) blocEspace));
+        int ecart = Math.abs(longueur - p * blocPonctuation - e * blocEspace);
+        if (ecart < ecartMin) {
+            ecartMin = ecart;
+            nbPonctuations = p;
+            nbEspaces = e;
+        }
+    }
+    return ",".repeat(nbPonctuations) + " ".repeat(nbEspaces);
+}
 }
